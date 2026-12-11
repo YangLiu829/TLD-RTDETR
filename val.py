@@ -1,89 +1,160 @@
-import warnings
-warnings.filterwarnings('ignore')
 import os
+import warnings
+from pathlib import Path
+
 import numpy as np
 from prettytable import PrettyTable
 from ultralytics import RTDETR
 from ultralytics.utils.torch_utils import model_info
 
-# 精度小数点保留位数修改问题可看<使用说明.md>下方的<YOLOV8源码常见疑问解答小课堂>第五点
-# 最终论文的参数量和计算量统一以这个脚本运行出来的为准
+warnings.filterwarnings("ignore")
 
-# 现版本中保存模型会比之前的大一倍，原因是因为之前保存模型的格式是fp16，但是fp16可能会导致部分模型在训练中精度正常
-# 但是在val.py的时候精度为0，所以统一改成fp32，原则上没影响，只是存储的位数变多了。
+MODEL_PATH = "runs/train/exp/weights/best.pt"
+DATA_CONFIG = "dataset/data.yaml"
+IMAGE_SIZE = 640
+BATCH_SIZE = 4
+WORKERS = 4
+# Choose from: train, val, test
+EVAL_SPLIT = "test"
+OUTPUT_DIR = "runs/evaluation"
+EXPERIMENT_NAME = "tld_rtdetr_test"
 
-def get_weight_size(path):
-    stats = os.stat(path)
-    return f'{stats.st_size / 1024 / 1024:.1f}'
+# ==================== Utility Functions ====================
 
-if __name__ == '__main__':
-    model_path = 'runs/train/exp/weights/best.pt'
-    model = RTDETR(model_path) # 选择训练好的权重路径
-    result = model.val(data='/root/dataset/dataset_visdrone/data.yaml',
-                      split='test', # split可以选择train、val、test 根据自己的数据集情况来选择.
-                      imgsz=640,
-                      batch=4,
-                    #   save_json=True, # if you need to cal coco metrice
-                      project='runs/val',
-                      name='exp',
-                      )
-    
-    if model.task == 'detect': # 仅目标检测任务适用
-        length = result.box.p.size
-        model_names = list(result.names.values())
-        preprocess_time_per_image = result.speed['preprocess']
-        inference_time_per_image = result.speed['inference']
-        postprocess_time_per_image = result.speed['postprocess']
-        all_time_per_image = preprocess_time_per_image + inference_time_per_image + postprocess_time_per_image
-        
-        n_l, n_p, n_g, flops = model_info(model.model)
-        
-        print('-'*20 + '论文上的数据以以下结果为准' + '-'*20)
-        print('-'*20 + '论文上的数据以以下结果为准' + '-'*20)
-        print('-'*20 + '论文上的数据以以下结果为准' + '-'*20)
-        print('-'*20 + '论文上的数据以以下结果为准' + '-'*20)
-        print('-'*20 + '论文上的数据以以下结果为准' + '-'*20)
+def get_file_size(file_path):
+    """Return model file size in MB."""
+    size_bytes = os.path.getsize(file_path)
+    return size_bytes / (1024 * 1024)
 
-        model_info_table = PrettyTable()
-        model_info_table.title = "Model Info"
-        model_info_table.field_names = ["GFLOPs", "Parameters", "前处理时间/一张图", "推理时间/一张图", "后处理时间/一张图", "FPS(前处理+模型推理+后处理)", "FPS(推理)", "Model File Size"]
-        model_info_table.add_row([f'{flops:.1f}', f'{n_p:,}', 
-                                  f'{preprocess_time_per_image / 1000:.6f}s', f'{inference_time_per_image / 1000:.6f}s', 
-                                  f'{postprocess_time_per_image / 1000:.6f}s', f'{1000 / all_time_per_image:.2f}', 
-                                  f'{1000 / inference_time_per_image:.2f}', f'{get_weight_size(model_path)}MB'])
-        print(model_info_table)
+def get_model_statistics(model, weight_path, result):
+    """Collect model complexity and inference speed."""
+    _, parameters, _, flops = model_info(model.model)
 
-        model_metrice_table = PrettyTable()
-        model_metrice_table.title = "Model Metrice"
-        model_metrice_table.field_names = ["Class Name", "Precision", "Recall", "F1-Score", "mAP50", "mAP75", "mAP50-95"]
-        for idx in range(length):
-            model_metrice_table.add_row([
-                                        model_names[idx],
-                                        f"{result.box.p[idx]:.4f}", 
-                                        f"{result.box.r[idx]:.4f}", 
-                                        f"{result.box.f1[idx]:.4f}", 
-                                        f"{result.box.ap50[idx]:.4f}", 
-                                        f"{result.box.all_ap[idx, 5]:.4f}", # 50 55 60 65 70 75 80 85 90 95 
-                                        f"{result.box.ap[idx]:.4f}"
-                                    ])
-        model_metrice_table.add_row([
-                                    "all(平均数据)", 
-                                    f"{result.results_dict['metrics/precision(B)']:.4f}", 
-                                    f"{result.results_dict['metrics/recall(B)']:.4f}", 
-                                    f"{np.mean(result.box.f1[:length]):.4f}", 
-                                    f"{result.results_dict['metrics/mAP50(B)']:.4f}", 
-                                    f"{np.mean(result.box.all_ap[:length, 5]):.4f}", # 50 55 60 65 70 75 80 85 90 95 
-                                    f"{result.results_dict['metrics/mAP50-95(B)']:.4f}"
-                                ])
-        print(model_metrice_table)
+    preprocess_ms = result.speed["preprocess"]
+    inference_ms = result.speed["inference"]
+    postprocess_ms = result.speed["postprocess"]
+    total_ms = preprocess_ms + inference_ms + postprocess_ms
+    table = PrettyTable()
+    table.title = "Model Complexity and Inference Performance"
+    table.field_names = [
+        "GFLOPs",
+        "Parameters",
+        "Preprocess Time",
+        "Inference Time",
+        "Postprocess Time",
+        "FPS (Total)",
+        "FPS (Inference)",
+        "Model Size (MB)"
+    ]
+    table.add_row([
+        f"{flops:.2f}",
+        f"{parameters:,}",
+        f"{preprocess_ms / 1000:.6f}s",
+        f"{inference_ms / 1000:.6f}s",
+        f"{postprocess_ms / 1000:.6f}s",
+        f"{1000 / total_ms:.2f}",
+        f"{1000 / inference_ms:.2f}",
+        f"{get_file_size(weight_path):.2f}"
+    ])
+    return table
 
-        with open(result.save_dir / 'paper_data.txt', 'w+', errors="ignore", encoding="utf-8") as f:
-            f.write(str(model_info_table))
-            f.write('\n')
-            f.write(str(model_metrice_table))
-        
-        print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)
-        print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)
-        print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)
-        print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)
-        print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)
+def get_detection_metrics(result):
+    """Summarize detection metrics for each category and the whole dataset."""
+    box_metrics = result.box
+    class_names = result.names
+    num_classes = box_metrics.p.size
+    table = PrettyTable()
+    table.title = "Detection Performance"
+    table.field_names = [
+        "Class",
+        "Precision",
+        "Recall",
+        "F1-Score",
+        "mAP50",
+        "mAP75",
+        "mAP50-95"
+    ]
+    for class_id in range(num_classes):
+        table.add_row([
+            class_names[class_id],
+            f"{box_metrics.p[class_id]:.4f}",
+            f"{box_metrics.r[class_id]:.4f}",
+            f"{box_metrics.f1[class_id]:.4f}",
+            f"{box_metrics.ap50[class_id]:.4f}",
+            f"{box_metrics.all_ap[class_id, 5]:.4f}",
+            f"{box_metrics.ap[class_id]:.4f}"
+        ])
+    table.add_row([
+        "Overall",
+        f"{result.results_dict['metrics/precision(B)']:.4f}",
+        f"{result.results_dict['metrics/recall(B)']:.4f}",
+        f"{np.mean(box_metrics.f1[:num_classes]):.4f}",
+        f"{result.results_dict['metrics/mAP50(B)']:.4f}",
+        f"{np.mean(box_metrics.all_ap[:num_classes, 5]):.4f}",
+        f"{result.results_dict['metrics/mAP50-95(B)']:.4f}"
+    ])
+    return table
+
+# ==================== Evaluation Process ====================
+
+def main():
+    weight_file = Path(MODEL_PATH)
+    data_file = Path(DATA_CONFIG)
+
+    if not weight_file.is_file():
+        raise FileNotFoundError(
+            f"Model weights not found: {weight_file}"
+        )
+
+    if not data_file.is_file():
+        raise FileNotFoundError(
+            f"Dataset configuration not found: {data_file}"
+        )
+
+    if EVAL_SPLIT not in ("train", "val", "test"):
+        raise ValueError(
+            "EVAL_SPLIT must be train, val, or test."
+        )
+
+    detector = RTDETR(str(weight_file))
+
+    evaluation = detector.val(
+        data=str(data_file),
+        split=EVAL_SPLIT,
+        imgsz=IMAGE_SIZE,
+        batch=BATCH_SIZE,
+        workers=WORKERS,
+        project=OUTPUT_DIR,
+        name=EXPERIMENT_NAME,
+        plots=True
+    )
+    if detector.task != "detect":
+        raise ValueError("This evaluation script supports detection tasks only.")
+
+    complexity_table = get_model_statistics(
+        detector,
+        str(weight_file),
+        evaluation
+    )
+    metrics_table = get_detection_metrics(evaluation)
+    print("\n" + "=" * 65)
+    print("TLD-RTDETR Evaluation Summary")
+    print("=" * 65)
+    print(f"Evaluation split: {EVAL_SPLIT}")
+    print(f"Model weights: {weight_file}")
+    print(f"Dataset configuration: {data_file}")
+    print("\n", complexity_table)
+    print("\n", metrics_table)
+    output_path = Path(evaluation.save_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+    report_file = output_path / "paper_data.txt"
+    with open(report_file, "w", encoding="utf-8") as file:
+        file.write("TLD-RTDETR Evaluation Report\n")
+        file.write(f"Evaluation split: {EVAL_SPLIT}\n\n")
+        file.write(str(complexity_table))
+        file.write("\n\n")
+        file.write(str(metrics_table))
+        file.write("\n")
+    print(f"\nEvaluation report saved to: {report_file}")
+if __name__ == "__main__":
+    main()
