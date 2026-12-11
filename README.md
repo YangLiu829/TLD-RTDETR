@@ -1,34 +1,319 @@
 # TLD-RTDETR
 
-## Abstract：This repository contains the official implementation of TLD‑RTDETR, which is a lightweight real‑time detection transformer for tomato leaf disease recognition in complex agricultural scenarios.The main contributions are as follows:
+## 1. Project Overview
 
-- `PConvBlock`: A lightweight backbone module that reduces parameters and computational cost while maintaining feature extraction capability.  
-- `CA-HSFPN`: A feature pyramid module that suppresses background noise and enhances multi-scale feature representation.  
-- `AIFI-LPE`: An encoding module that enhances positional awareness and improves key feature identification.
-# Environment Configuration
-## Hardware Requirements
-- Operating System: Windows 10  
-- CPU: Intel(R) Core i7-12400  
-- GPU: NVIDIA RTX 3090 (recommended)
-## Software Dependencies
-- Python >= 3.8  
-- PyTorch == 2.0.0
- ## Conda Environment Setup
+This repository provides the implementation of TLD-RTDETR, a lightweight real-time detection transformer designed for tomato leaf disease recognition in complex agricultural scenarios.
+
+The proposed model is developed based on RT-DETR-R18 and incorporates three improvement modules:
+
+- **PConvBlock:** A lightweight backbone module that reduces model parameters and computational complexity while maintaining feature extraction capability.
+- **CA-HSFPN:** A feature fusion module that combines Coordinate Attention (CA) and Hybrid Scale Feature Pyramid Network (HSFPN) to suppress background interference and enhance multi-scale feature representation.
+- **AIFI-LPE:** An encoding module that introduces learnable positional encoding to improve positional information representation and feature identification.
+
+## 2. Dataset Information
+
+The tomato leaf disease dataset used in this study was obtained from the Roboflow public dataset platform.
+
+- **Dataset Name:** Tomatodiseases / tomato-village-diseases
+- **Total Images:** 4,331
+- **Number of Classes:** 4
+- **Annotation Format:** YOLO object detection format
+- **License:** CC BY 4.0
+
+The dataset contains the following four categories:
+
+| Class ID | Class Name |
+|---|---|
+| 0 | Healthy |
+| 1 | Nitrogen Deficiency |
+| 2 | Potassium Deficiency |
+| 3 | Spotted Wilt Virus |
+
+The dataset is used for model training, validation, and testing. Each image is annotated with bounding boxes corresponding to the tomato leaf disease categories.
+
+### 2.1 Dataset Directory Structure
+
+The dataset is organized in the following format:
+
+```text
+dataset/
+│
+├── data.yaml
+│
+├── images/
+│   ├── train/
+│   ├── val/
+│   └── test/
+│
+└── labels/
+    ├── train/
+    ├── val/
+    └── test/
+```
+
+### 2.2 Dataset Configuration
+
+The dataset configuration file is `dataset/data.yaml`.
+
+An example configuration is provided below:
+
+```yaml
+path: /path/to/TLD-RTDETR/dataset
+
+train: images/train
+val: images/val
+test: images/test
+
+nc: 4
+
+names:
+  0: Healthy
+  1: Nitrogen Deficiency
+  2: Potassium Deficiency
+  3: Spotted Wilt Virus
+```
+
+**Note:** Replace `/path/to/TLD-RTDETR/dataset` with the actual absolute path to your dataset directory. The training, validation, and testing image and label directories should follow the structure above.
+
+The original dataset can be accessed through the Roboflow public dataset platform. Please refer to the original dataset source for access and attribution information.
+
+## 3. Code Structure
+
+The main files and directories of this project are organized as follows:
+
+```text
+TLD-RTDETR/
+│
+├── AddModel/
+│   ├── AIFI_LPE.py
+│   ├── CA_HSFPN.py
+│   └── PConvBlock.py
+│
+├── yaml/
+│   └── tld-rtdetr.yaml
+│
+├── dataset/
+│   └── data.yaml
+│
+├── README.md
+├── requirements.txt
+└── train.py
+```
+
+### Description of Main Files
+
+- `AddModel/`: Contains the implementation of the proposed improvement modules.
+- `AIFI_LPE.py`: Implements learnable positional encoding for feature enhancement.
+- `CA_HSFPN.py`: Implements the coordinate attention-based hybrid feature pyramid network.
+- `PConvBlock.py`: Implements the lightweight partial convolution block.
+- `tld-rtdetr.yaml`: Model architecture configuration file.
+- `data.yaml`: Dataset configuration file, including dataset paths and class names.
+- `train.py`: Model training script.
+- `requirements.txt`: Required Python packages.
+
+## 4. Environment Configuration
+
+### 4.1 Hardware Requirements
+
+The experimental computing infrastructure is configured as follows:
+
+- **Operating System:** Windows 10
+- **CPU:** Intel(R) Core i7-12400
+- **GPU:** NVIDIA GeForce RTX 3090
+- **GPU Memory:** 24 GB
+
+### 4.2 Software Dependencies
+
+The core software requirements are listed below:
+
+| Component | Version |
+|---|---|
+| Python | 3.10.14 |
+| PyTorch | 2.2.2+cu121 |
+| Torchvision | 0.17.2+cu121 |
+| timm | 1.0.7 |
+| MMCV | 2.2.0 |
+| MMEngine | 0.10.4 |
+| Triton | 3.2.0 |
+
+Other dependencies are listed in `requirements.txt`.
+
+### 4.3 Environment Setup
+
+Create and activate the Conda environment:
 
 ```bash
-# Create an environment
-conda create -n yolo python=3.10.14
-
-# Activate the environment
-conda activate RTDETR
-
-# Install PyTorch (match your CUDA 12.1)
-conda install pytorch==2.2.2 torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia
-
-# Install other core dependencies
-pip install ultralytics==8.2.103 opencv-python==4.10.0.84 numpy==1.26.4
+conda create -n tld-rtdetr python=3.10.14
+conda activate tld-rtdetr
 ```
-## Datasets
 
-This study uses the tomato leaf disease dataset available at:
-https://universe.roboflow.com/tomatodiseases/tomato-village-diseases
+Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Ensure that the installed PyTorch, Torchvision, and CUDA versions are compatible with the NVIDIA GPU environment.
+
+## 5. Implementation and Usage
+
+### 5.1 Model Configuration
+
+The proposed TLD-RTDETR architecture is configured in:
+
+```text
+yaml/tld-rtdetr.yaml
+```
+
+The model is developed based on RT-DETR-R18 and integrates the three proposed modules: PConvBlock, CA-HSFPN, and AIFI-LPE.
+
+### 5.2 Dataset Preparation
+
+Before training, prepare the tomato leaf disease dataset according to the directory structure described in Section 2.
+
+Modify the dataset paths in:
+
+```text
+dataset/data.yaml
+```
+
+Ensure that the training, validation, and testing image directories and their corresponding YOLO-format annotation files are correctly configured.
+
+### 5.3 Model Training
+
+The training script `train.py` is provided below:
+
+```python
+import warnings
+import os
+
+warnings.filterwarnings('ignore')
+
+from ultralytics import RTDETR
+
+if __name__ == '__main__':
+    model = RTDETR(
+        'yaml/tld-rtdetr.yaml'
+    )
+
+    # Load pretrained weights if necessary
+    # model.load('')
+
+    model.train(
+        data='dataset/data.yaml',
+        cache=False,
+        imgsz=640,
+        epochs=300,
+        batch=4,
+        workers=4,
+        # device='0,1',
+        # resume='last.pt',
+        project='runs/train',
+        name='exp',
+    )
+```
+
+Run the training script:
+
+```bash
+python train.py
+```
+
+The main training parameters are summarized below:
+
+| Parameter | Value |
+|---|---|
+| Input Image Size | 640 × 640 |
+| Epochs | 300 |
+| Batch Size | 4 |
+| Workers | 4 |
+| Cache | False |
+| Project Directory | runs/train |
+| Experiment Name | exp |
+
+The training results and model weights are saved in:
+
+```text
+runs/train/exp/
+```
+
+### 5.4 Model Evaluation
+
+After training, the trained weights can be evaluated on the test dataset using the Ultralytics RT-DETR evaluation interface.
+
+The evaluation process should use the test split specified in `https://universe.roboflow.com/tomatodiseases/tomato-village-diseases` to assess the detection performance of the trained model.
+
+## 6. Methodology and Evaluation
+
+### 6.1 Evaluation Metrics
+
+The proposed model is evaluated using the following object detection metrics:
+
+- **Precision (P):** Measures the proportion of correctly predicted positive samples among all predicted positive samples.
+- **Recall (R):** Measures the proportion of correctly detected objects among all ground-truth objects.
+- **mAP@0.5:** Mean Average Precision at an IoU threshold of 0.5.
+- **mAP@0.5:0.95:** Mean Average Precision averaged over IoU thresholds from 0.5 to 0.95.
+- **Parameters (Params):** Measures the model parameter complexity.
+- **GFLOPs:** Measures the computational complexity.
+- **Model Size:** Measures the storage requirements of the model.
+
+### 6.2 Ablation Experiments
+
+Ablation experiments are conducted based on the baseline RT-DETR-R18 to investigate the individual contributions and combined effects of PConvBlock, CA-HSFPN, and AIFI-LPE.
+
+The comparisons focus on detection accuracy, model parameters, computational complexity, and model size.
+
+### 6.3 Lightweight Module Comparison
+
+The proposed TLD-RTDETR is compared with the baseline RT-DETR-R18 and other representative object detection models.
+
+The evaluation considers both detection performance and computational efficiency to investigate the balance between accuracy and lightweight deployment.
+
+### 6.4 Robustness Evaluation
+
+To investigate the robustness of the proposed model, four types of image degradation are introduced into the tomato leaf disease test dataset:
+
+- Gaussian noise
+- Salt-and-pepper noise
+- Blur noise
+- Weather-related degradation
+
+Multiple degradation severity levels are used to evaluate the model under different image quality conditions.
+
+The mAP@0.5 metric is used to compare the detection performance of TLD-RTDETR and the baseline RT-DETR-R18 under different degradation conditions.
+
+## 7. Experimental Results
+
+The proposed TLD-RTDETR achieves the following performance on the tomato leaf disease detection dataset:
+
+| Metric | TLD-RTDETR |
+|---|---:|
+| Precision | 94.23% |
+| Recall | 87.6% |
+| mAP@0.5 | 92.94% |
+| Parameters | 12.31M |
+| GFLOPs | 39.2G |
+
+Compared with the baseline RT-DETR-R18, the proposed model achieves improved detection performance while reducing model parameters and computational complexity.
+
+## 8. Limitations
+
+Although the proposed model achieves promising detection performance and robustness under simulated image degradation conditions, several limitations remain.
+
+First, the robustness experiments are conducted using simulated image degradation, which cannot fully represent the complexity and variability of real agricultural field environments. Second, further validation under diverse real-world field conditions is needed to assess the generalization ability of the proposed model.
+
+Future work will focus on improving the adaptability and practical deployment of the proposed model in complex agricultural environments.
+
+## 9. Citation
+
+If you use this code in your research, please cite the corresponding paper:
+
+**TLD-RTDETR: An Improved Lightweight Tomato Leaf Disease Detection Algorithm.**
+
+The complete bibliographic information will be updated after publication.
+
+## 10. License and Acknowledgements
+
+The tomato leaf disease dataset used in this study is distributed under the CC BY 4.0 license. Please refer to the original dataset source for its terms of use and attribution requirements.
+
+We acknowledge the contributors of the public dataset and the developers of the RT-DETR framework for providing valuable resources for this research.
