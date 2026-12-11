@@ -31,7 +31,52 @@ The dataset contains the following four categories:
 
 The dataset is used for model training, validation, and testing. Each image is annotated with bounding boxes corresponding to the tomato leaf disease categories.
 
-### 2.1 Dataset Directory Structure
+## 2. Dataset Information
+
+The tomato leaf disease dataset used in this study was obtained from the Roboflow public dataset platform:
+
+https://universe.roboflow.com/tomatodiseases/tomato-village-diseases
+
+The original dataset contains 4,331 images covering four typical categories: Healthy, Nitrogen Deficiency, Potassium Deficiency, and Spotted Wilt Virus. The dataset provides diverse visual characteristics in terms of lesion morphology, scale distribution, and background complexity.
+
+### 2.1 Dataset Categories
+
+The four categories included in the dataset are listed below:
+
+| Class ID | Class Name |
+|---|---|
+| 0 | Healthy |
+| 1 | Nitrogen Deficiency |
+| 2 | Potassium Deficiency |
+| 3 | Spotted Wilt Virus |
+
+### 2.2 Data Augmentation
+
+To improve the generalization ability and robustness of the model in complex agricultural environments, diverse data augmentation techniques were applied to the original images using Python and Albumentations.
+
+The data augmentation strategy consists of four aspects:
+
+- **Geometric Transformations:** Affine transformation, random flipping, perspective transformation, and grid distortion are applied to simulate variations in viewing angles.
+- **Image Quality Enhancement:** Gaussian noise, brightness and contrast perturbations, and random shadows are introduced to simulate illumination fluctuations and sensor noise.
+- **Semantic-Driven Occlusion Augmentation:** Elements such as tomato fruits, stems, water droplets, light spots, and dust are randomly overlaid on images to simulate complex backgrounds and occlusion conditions in real agricultural environments.
+- **Random Mixed Augmentation:** Operations and their parameters from geometric transformations, image quality adjustments, and occlusion simulation are randomly combined to increase the diversity of augmented samples.
+
+After data augmentation, the original dataset was expanded from 4,331 to 17,255 images.
+
+### 2.3 Dataset Splitting
+
+After augmentation, the resulting dataset was randomly divided into training, validation, and test sets at a ratio of 7:2:1, respectively.
+
+The dataset distribution is summarized below:
+
+| Dataset Split | Ratio | Number of Images |
+|---|---:|---:|
+| Training Set | 70% | 12,078 |
+| Validation Set | 20% | 3,451 |
+| Test Set | 10% | 1,726 |
+| **Total** | **100%** | **17,255** |
+
+### 2.4 Dataset Directory Structure
 
 The dataset is organized in the following format:
 
@@ -51,9 +96,11 @@ dataset/
     └── test/
 ```
 
-### 2.2 Dataset Configuration
+All annotations are stored in YOLO object detection format, with corresponding image and label files organized into their respective subsets.
 
-The dataset configuration file is `dataset/data.yaml`.
+### 2.5 Dataset Configuration
+
+The dataset configuration file is located at `dataset/data.yaml`.
 
 An example configuration is provided below:
 
@@ -73,9 +120,9 @@ names:
   3: Spotted Wilt Virus
 ```
 
-**Note:** Replace `/path/to/TLD-RTDETR/dataset` with the actual absolute path to your dataset directory. The training, validation, and testing image and label directories should follow the structure above.
+Replace `/path/to/TLD-RTDETR/dataset` with the actual absolute path to the dataset directory.
 
-The original dataset can be accessed through the Roboflow public dataset platform. Please refer to the original dataset source for access and attribution information.
+The original dataset is distributed under the CC BY 4.0 license. Please refer to the original Roboflow dataset page for access and attribution information.
 
 ## 3. Code Structure
 
