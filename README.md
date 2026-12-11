@@ -286,10 +286,26 @@ runs/train/exp/
 
 ### 5.4 Model Evaluation
 
-After training, the trained weights can be evaluated on the test dataset using the Ultralytics RT-DETR evaluation interface.
+The trained model is evaluated using the customized evaluation script `val.py`.
 
-The evaluation process should use the test split specified in `https://universe.roboflow.com/tomatodiseases/tomato-village-diseases` to assess the detection performance of the trained model.
+Before evaluation, configure the model weight path and dataset configuration path in the script.
 
+Run the following command:
+
+```bash
+python val.py
+```
+
+The evaluation dataset can be selected by setting the `EVAL_SPLIT` parameter to `train`, `val`, or `test`.
+
+The evaluation script reports the following metrics:
+
+- Detection performance: Precision, Recall, F1-score, mAP@0.5, mAP@0.75, and mAP@0.5:0.95.
+- Model complexity: Number of parameters and GFLOPs.
+- Inference performance: Preprocessing time, inference time, postprocessing time, and FPS.
+- Model storage: Weight file size.
+
+The evaluation results are automatically saved in `paper_data.txt` under the corresponding output directory.
 ## 6. Methodology and Evaluation
 
 ### 6.1 Evaluation Metrics
