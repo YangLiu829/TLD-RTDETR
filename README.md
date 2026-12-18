@@ -322,16 +322,15 @@ The proposed model is evaluated using the following object detection metrics:
 
 ### 6.2 Ablation Experiments
 
-Ablation experiments are conducted based on the baseline RT-DETR-R18 to investigate the individual contributions and combined effects of PConvBlock, CA-HSFPN, and AIFI-LPE.
+Ablation experiments are conducted on the tomato leaf disease dataset using RT-DETR-R18 as the baseline to evaluate the contributions of the three proposed modules: PConvBlock (M1), CA-HSFPN (M2), and AIFI-LPE (M3). The modules are progressively integrated to investigate their individual and combined effects on detection accuracy and model complexity. The evaluation metrics include Precision, Recall, mAP50, mAP50-95, FLOPs, parameters, and model size.
 
-The comparisons focus on detection accuracy, model parameters, computational complexity, and model size.
+The corresponding experimental code is available in the [`Ablation_Experiments`](./Ablation_Experiments/) directory.
 
 ### 6.3 Lightweight Module Comparison
 
-The proposed TLD-RTDETR is compared with the baseline RT-DETR-R18 and other representative object detection models.
+To evaluate the lightweighting capability and detection performance of PConvBlock, comparative experiments are conducted with several representative lightweight modules, including MobileNetV4, GhostNet, CGNet, DualConv, and AKConv. All modules are evaluated based on the RT-DETR-R18 baseline. The comparisons focus on model parameters, computational complexity, model size, Recall, and mAP50 to assess the trade-off between model efficiency and detection accuracy.
 
-The evaluation considers both detection performance and computational efficiency to investigate the balance between accuracy and lightweight deployment.
-
+The corresponding experimental code is available in the [`Lightweight_Comparison`](./Lightweight_Comparison/) directory.
 ### 6.4 Robustness Evaluation
 
 To investigate the robustness of the proposed model, four types of image degradation are introduced into the tomato leaf disease test dataset:
